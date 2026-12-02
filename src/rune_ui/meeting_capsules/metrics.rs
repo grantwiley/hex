@@ -89,20 +89,36 @@ pub(super) const TITLE_LINES: usize = 3;
 pub(super) const TITLE_INSET: f32 = (ROW_HEIGHT - 20.) / 2.;
 pub(super) const RESULT_HEADER_MAX: f32 = REST_HEIGHT + TITLE_LINES as f32 * 20. + 2. * TITLE_INSET;
 pub(super) const SUMMARY_LINE: f32 = 19.5;
+/// Rounds a positive logical dimension up to a whole point. Wayland
+/// `zwlr_layer_surface_v1` configures integer logical sizes, so a fractional
+/// window size (such as `SUMMARY_LINE * 3 = 58.5`) causes a size mismatch on
+/// placement/resize and can yield a buffer size not divisible by `buffer_scale`.
+const fn ceil_pt(v: f32) -> f32 {
+    let i = v as u32 as f32;
+    if v > i { i + 1.0 } else { i }
+}
+
 /// One transparent window with room for the finished panel's longest summary
 /// and a Labs › Meeting radar alert card beside the recording pill.
 pub(super) const RECORDING_WINDOW: (f32, f32) = (
-    PANEL_WIDTH + 2.0 * CAPSULE_INSET,
-    RESULT_HEADER_MAX
-        + SUMMARY_LINE * SUMMARY_LINES as f32
-        + ROW_PX
-        + ROW_GAP
-        + ROW_GAP
-        + COPIES_HEIGHT
-        + PANEL_PAD
-        + super::radar::WINDOW_EXTRA
-        + 2.0 * CAPSULE_INSET,
+    ceil_pt(PANEL_WIDTH + 2.0 * CAPSULE_INSET),
+    ceil_pt(
+        RESULT_HEADER_MAX
+            + SUMMARY_LINE * SUMMARY_LINES as f32
+            + ROW_PX
+            + ROW_GAP
+            + ROW_GAP
+            + COPIES_HEIGHT
+            + PANEL_PAD
+            + super::radar::WINDOW_EXTRA
+            + 2.0 * CAPSULE_INSET,
+    ),
 );
+
+const _: () = {
+    assert!(RECORDING_WINDOW.0 as u32 as f32 == RECORDING_WINDOW.0);
+    assert!(RECORDING_WINDOW.1 as u32 as f32 == RECORDING_WINDOW.1);
+};
 /// The finished meeting's title and summary grow the panel on this.
 pub(super) const RECORDING_OPEN: Spring = Spring::new(0.42, 0.0);
 /// A start this quick never says "Starting…": the offer contracts straight

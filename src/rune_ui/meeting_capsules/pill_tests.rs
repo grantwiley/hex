@@ -614,3 +614,37 @@ fn microphone_is_silent_fits_without_truncation_at_rest_and_after_an_hour() {
         }
     }
 }
+
+/// Wayland `zwlr_layer_surface_v1` configures whole logical points; a `.5`
+/// window size (like `19.5 * 3` unrounded) turns into an odd pixel buffer at
+/// `buffer_scale = 2` on click/re-placement and disconnects the Wayland client
+/// with `wl_surface` protocol error 2.
+#[test]
+fn capsule_window_sizes_are_whole_logical_points() {
+    let assert_whole = |label: &str, (w, h): (f32, f32)| {
+        assert_eq!(w.fract(), 0.0, "{label} width {w} must be a whole point");
+        assert_eq!(h.fract(), 0.0, "{label} height {h} must be a whole point");
+    };
+
+    assert_whole("RECORDING_WINDOW", RECORDING_WINDOW);
+    assert_whole("MEETING_PANEL", (MEETING_PANEL_WIDTH, MEETING_PANEL_HEIGHT));
+    assert_whole("REMINDER_PANEL", (REMINDER_PANEL_WIDTH, MEETING_PANEL_HEIGHT));
+    assert_whole("AUTO_STARTED_PANEL", (AUTO_STARTED_PANEL_WIDTH, MEETING_PANEL_HEIGHT));
+    assert_whole("CALL_ENDED_PANEL", (CALL_ENDED_PANEL_WIDTH, MEETING_PANEL_HEIGHT));
+
+    let Kind::Recording(shown) = live_recording("whole") else {
+        unreachable!()
+    };
+    assert_whole("recording_window_size (rest)", recording_window_size(None, Some(&shown)));
+    assert_whole(
+        "recording_window_size (open)",
+        recording_window_size(Some(panel::WORDS_FOOT), Some(&shown)),
+    );
+    assert_whole("finalizing_window_size", finalizing_window_size());
+    let Kind::Ready(manifest) = ready_summarized() else {
+        unreachable!()
+    };
+    assert_whole("ready_window_size", ready_window_size(&manifest));
+    let offer_pres = offer_surface::Presentation::for_kind(&offer(bare_browser()), false);
+    assert_whole("offer presentation window", offer_pres.window());
+}
